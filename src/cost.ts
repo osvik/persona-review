@@ -111,6 +111,25 @@ export const PRICING: Record<string, ModelPricing> = {
     cacheWriteUsdPerMTokAboveThreshold: 4,
     cacheReadUsdPerMTokAboveThreshold: 0.4,
   },
+  "google:gemini-3.5-flash": {
+    inputUsdPerMTok: 1.5,
+    outputUsdPerMTok: 9,
+    // Google charges cached-context reads, not a per-token cache-write premium.
+    cacheWriteUsdPerMTok: 1.5,
+    cacheReadUsdPerMTok: 0.15,
+  },
+  "google:gemini-3-flash-preview": {
+    inputUsdPerMTok: 0.5,
+    outputUsdPerMTok: 3,
+    cacheWriteUsdPerMTok: 0.5,
+    cacheReadUsdPerMTok: 0.05,
+  },
+  "google:gemini-3.1-flash-lite": {
+    inputUsdPerMTok: 0.25,
+    outputUsdPerMTok: 1.5,
+    cacheWriteUsdPerMTok: 0.25,
+    cacheReadUsdPerMTok: 0.025,
+  },
 };
 
 function pricingKey(provider: Provider, model: string): string {
