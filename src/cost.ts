@@ -57,11 +57,25 @@ export const PRICING: Record<string, ModelPricing> = {
     cacheWriteUsdPerMTok: 5,
     cacheReadUsdPerMTok: 0.5,
   },
+  "openai:gpt-5.5-pro": {
+    inputUsdPerMTok: 30,
+    outputUsdPerMTok: 180,
+    // No cached-input rate is published for the pro models; assume no cache discount.
+    cacheWriteUsdPerMTok: 30,
+    cacheReadUsdPerMTok: 30,
+  },
   "openai:gpt-5.4": {
     inputUsdPerMTok: 2.5,
     outputUsdPerMTok: 15,
     cacheWriteUsdPerMTok: 2.5,
     cacheReadUsdPerMTok: 0.25,
+  },
+  "openai:gpt-5.4-pro": {
+    inputUsdPerMTok: 30,
+    outputUsdPerMTok: 180,
+    // No cached-input rate is published for the pro models; assume no cache discount.
+    cacheWriteUsdPerMTok: 30,
+    cacheReadUsdPerMTok: 30,
   },
   "openai:gpt-5.4-mini": {
     inputUsdPerMTok: 0.75,
