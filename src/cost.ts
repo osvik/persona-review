@@ -15,17 +15,41 @@ export interface ModelPricing {
 // Public list prices, USD per million tokens.
 // Update if provider prices change.
 export const PRICING: Record<string, ModelPricing> = {
+  "anthropic:claude-fable-5": {
+    inputUsdPerMTok: 10,
+    outputUsdPerMTok: 50,
+    cacheWriteUsdPerMTok: 12.5,
+    cacheReadUsdPerMTok: 1.0,
+  },
+  "anthropic:claude-opus-4-8": {
+    inputUsdPerMTok: 5,
+    outputUsdPerMTok: 25,
+    cacheWriteUsdPerMTok: 6.25,
+    cacheReadUsdPerMTok: 0.5,
+  },
+  "anthropic:claude-opus-4-7": {
+    inputUsdPerMTok: 5,
+    outputUsdPerMTok: 25,
+    cacheWriteUsdPerMTok: 6.25,
+    cacheReadUsdPerMTok: 0.5,
+  },
+  "anthropic:claude-opus-4-6": {
+    inputUsdPerMTok: 5,
+    outputUsdPerMTok: 25,
+    cacheWriteUsdPerMTok: 6.25,
+    cacheReadUsdPerMTok: 0.5,
+  },
   "anthropic:claude-sonnet-4-6": {
     inputUsdPerMTok: 3,
     outputUsdPerMTok: 15,
     cacheWriteUsdPerMTok: 3.75,
     cacheReadUsdPerMTok: 0.3,
   },
-  "anthropic:claude-opus-4-7": {
-    inputUsdPerMTok: 15,
-    outputUsdPerMTok: 75,
-    cacheWriteUsdPerMTok: 18.75,
-    cacheReadUsdPerMTok: 1.5,
+  "anthropic:claude-haiku-4-5": {
+    inputUsdPerMTok: 1,
+    outputUsdPerMTok: 5,
+    cacheWriteUsdPerMTok: 1.25,
+    cacheReadUsdPerMTok: 0.1,
   },
   "openai:gpt-5.5": {
     inputUsdPerMTok: 5,
