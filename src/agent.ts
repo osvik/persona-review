@@ -38,7 +38,7 @@ import type {
 export const DEFAULT_PROVIDER: Provider = "anthropic";
 export const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-4-6";
 export const DEFAULT_GOOGLE_MODEL = "gemini-3.6-flash";
-export const DEFAULT_OPENAI_MODEL = "gpt-5.4";
+export const DEFAULT_OPENAI_MODEL = "gpt-5.6-luna";
 export const DEFAULT_MODEL = DEFAULT_ANTHROPIC_MODEL;
 export const DEFAULT_MAX_OUTPUT_TOKENS = 4096;
 export const DEFAULT_MAX_ACTIONS = 15;

@@ -51,43 +51,28 @@ export const PRICING: Record<string, ModelPricing> = {
     cacheWriteUsdPerMTok: 1.25,
     cacheReadUsdPerMTok: 0.1,
   },
+  "openai:gpt-5.6-luna": {
+    inputUsdPerMTok: 0.2,
+    outputUsdPerMTok: 1.2,
+    cacheWriteUsdPerMTok: 0.25,
+    cacheReadUsdPerMTok: 0.02,
+    promptTokenThreshold: 272_000,
+    inputUsdPerMTokAboveThreshold: 0.4,
+    outputUsdPerMTokAboveThreshold: 1.8,
+    cacheWriteUsdPerMTokAboveThreshold: 0.5,
+    cacheReadUsdPerMTokAboveThreshold: 0.04,
+  },
   "openai:gpt-5.5": {
     inputUsdPerMTok: 5,
     outputUsdPerMTok: 30,
     cacheWriteUsdPerMTok: 5,
     cacheReadUsdPerMTok: 0.5,
   },
-  "openai:gpt-5.5-pro": {
-    inputUsdPerMTok: 30,
-    outputUsdPerMTok: 180,
-    // No cached-input rate is published for the pro models; assume no cache discount.
-    cacheWriteUsdPerMTok: 30,
-    cacheReadUsdPerMTok: 30,
-  },
   "openai:gpt-5.4": {
     inputUsdPerMTok: 2.5,
     outputUsdPerMTok: 15,
     cacheWriteUsdPerMTok: 2.5,
     cacheReadUsdPerMTok: 0.25,
-  },
-  "openai:gpt-5.4-pro": {
-    inputUsdPerMTok: 30,
-    outputUsdPerMTok: 180,
-    // No cached-input rate is published for the pro models; assume no cache discount.
-    cacheWriteUsdPerMTok: 30,
-    cacheReadUsdPerMTok: 30,
-  },
-  "openai:gpt-5.4-mini": {
-    inputUsdPerMTok: 0.75,
-    outputUsdPerMTok: 4.5,
-    cacheWriteUsdPerMTok: 0.75,
-    cacheReadUsdPerMTok: 0.075,
-  },
-  "openai:gpt-5.4-nano": {
-    inputUsdPerMTok: 0.2,
-    outputUsdPerMTok: 1.25,
-    cacheWriteUsdPerMTok: 0.2,
-    cacheReadUsdPerMTok: 0.02,
   },
   "google:gemini-3.1-pro-preview-customtools": {
     inputUsdPerMTok: 2,
