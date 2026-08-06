@@ -425,13 +425,14 @@ footer .copy{color:var(--terminal-muted);font-size:0.82rem}
       <p class="prereq">No necesita instalación en tu ordenador. Abre el <a target="_blank" rel="noopener" href="https://shell.cloud.google.com/?pli=1&amp;show=terminal">Google Cloud Shell gratuito</a> y ejecuta la instalación estándar.</p>
 
       <h3>Instalación estándar</h3>
-      <p class="prereq">Ejecuta estos dos comandos en tu terminal:</p>
+      <p class="prereq">La primera vez, instala el navegador una sola vez:</p>
 
       <div class="install-cmd"><span class="prompt">$ </span>npx persona-review --install-browsers</div>
-      <p class="install-note">Descarga Chromium (una sola vez, ~200 MB).</p>
+      <p class="install-note">Ejecuta este comando solo una vez. Descarga Chromium (~200 MB).</p>
 
+      <p class="prereq">Después, inicia persona-review con:</p>
       <div class="install-cmd"><span class="prompt">$ </span>npx persona-review --ui</div>
-      <p class="install-note">Inicia la interfaz de terminal interactiva. Configura tu clave API en <code>Configuración &gt; Gestionar claves API</code>, luego elige una URL y persona para comenzar a revisar.</p>
+      <p class="install-note">Ejecuta este comando cada vez que quieras usar persona-review. Inicia la interfaz de terminal interactiva. Configura tu clave API en <code>Configuración &gt; Gestionar claves API</code>, luego elige una URL y persona para comenzar a revisar.</p>
 
       <div class="install-alt">
         También disponible: <a target="_blank" rel="noopener" href="https://codeberg.org/osvik/persona-review#3-install-using-docker">instalación con Docker</a> y <a target="_blank" rel="noopener" href="https://codeberg.org/osvik/persona-review#2-install-the-development-version">instalación para desarrollo</a>.
