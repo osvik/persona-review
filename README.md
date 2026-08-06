@@ -323,10 +323,10 @@ npm run review -- --status
 This checks whether each provider has a key in the environment or
 `~/.persona-review/keys.yaml`; it does not print API key values.
 
-**Model:** Anthropic defaults to `claude-sonnet-4-6`; OpenAI defaults to
-`gpt-5.4`; Google defaults to `gemini-3.1-pro-preview-customtools`. Override
-any provider with `--model`, e.g. `--model claude-opus-4-7`,
-`--model gpt-5.5`, or `--model gemini-3.1-pro-preview`.
+**Model:** Anthropic defaults to `claude-sonnet-5`; OpenAI defaults to
+`gpt-5.6-luna`; Google defaults to `gemini-3.6-flash`. Override
+any provider with `--model`, e.g. `--model claude-opus-5`,
+`--model gpt-5.5`, or `--model gemini-3.5-flash`.
 
 ---
 
@@ -395,7 +395,7 @@ Example:
 ```yaml
 persona: evidence-and-accountability-checker
 provider: openai
-model: gpt-5.4
+model: gpt-5.6-luna
 device: desktop
 cost_cap_usd: 2
 max_actions: 20
@@ -620,8 +620,8 @@ npm run review -- --version
                            (default template: ./submit-data.yaml).
   -y, --yes                Skip the --allow-submit consent prompt.
   --model <id>             Provider-specific model id (defaults:
-                           Anthropic claude-sonnet-4-6, OpenAI gpt-5.4,
-                           Google gemini-3.1-pro-preview-customtools).
+                           Anthropic claude-sonnet-5, OpenAI gpt-5.6-luna,
+                           Google gemini-3.6-flash).
   --cost-cap-usd <n>       Hard cost cap in USD per (URL, persona) session
                            (default: 1.0). Includes review + all REPL turns.
   --max-actions <n>        Soft cap on browser actions per phase (default: 15).
