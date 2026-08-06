@@ -16,10 +16,11 @@ interface Props {
 export function ReviewScreen({ state, dispatch }: Props) {
   const persona = state.personas.find((p) => p.id === state.personaId);
   const reviewDone = state.review !== null;
+  const failed = state.error !== null && !reviewDone;
 
   useInput((input, key) => {
-    if (!reviewDone) return;
-    if (input === "r") {
+    if (!reviewDone && !failed) return;
+    if (input === "r" && reviewDone) {
       dispatch({ type: "NAVIGATE", screen: "repl" });
     } else if (input === "n" || key.escape || input === "b") {
       // Back to form for another run
@@ -39,7 +40,7 @@ export function ReviewScreen({ state, dispatch }: Props) {
         <Box marginTop={1}>
           <StatusLog lines={state.statusLog} visible={20} />
         </Box>
-        <KeyHint hints={["Press q to quit, or wait for screen change"]} />
+        <KeyHint hints={failed ? ["n new review", "q quit"] : ["Press q to quit, or wait for screen change"]} />
       </Box>
     );
   }
