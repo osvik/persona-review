@@ -36,7 +36,7 @@ import type {
 } from "./llm/types.js";
 
 export const DEFAULT_PROVIDER: Provider = "anthropic";
-export const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-4-6";
+export const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5";
 export const DEFAULT_GOOGLE_MODEL = "gemini-3.6-flash";
 export const DEFAULT_OPENAI_MODEL = "gpt-5.6-luna";
 export const DEFAULT_MODEL = DEFAULT_ANTHROPIC_MODEL;
