@@ -1,3 +1,4 @@
+import { ZodError } from "zod";
 import type { Persona } from "./persona.js";
 import {
   BrowserSession,
@@ -36,7 +37,7 @@ import type {
 } from "./llm/types.js";
 
 export const DEFAULT_PROVIDER: Provider = "anthropic";
-export const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5";
+export const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5-5";
 export const DEFAULT_GOOGLE_MODEL = "gemini-3.6-flash";
 export const DEFAULT_OPENAI_MODEL = "gpt-5.6-luna";
 export const DEFAULT_MODEL = DEFAULT_ANTHROPIC_MODEL;
@@ -434,11 +435,14 @@ interface ToolLoopConfig<T> {
   parseFinal: (input: unknown) => T;
 }
 
+const MAX_FINAL_VALIDATION_RETRIES = 2;
+
 async function runToolLoop<T>(
   conv: PersonaConversation,
   config: ToolLoopConfig<T>
 ): Promise<{ result: T; actionsTaken: number }> {
   let actionsTaken = 0;
+  let validationFailures = 0;
   while (true) {
     const forceFinal = actionsTaken >= conv.maxActions;
     const toolChoice = forceFinal
@@ -485,8 +489,44 @@ async function runToolLoop<T>(
 
     const finalCall = toolUses.find((t) => t.name === config.finalToolName);
     if (finalCall) {
-      const result = config.parseFinal(finalCall.input);
-      return { result, actionsTaken };
+      try {
+        const result = config.parseFinal(finalCall.input);
+        return { result, actionsTaken };
+      } catch (err) {
+        const issues = formatValidationError(err);
+        validationFailures++;
+        if (validationFailures > MAX_FINAL_VALIDATION_RETRIES) {
+          throw new Error(
+            `Model returned invalid ${config.finalLabel} after ${validationFailures} attempts: ${issues}`
+          );
+        }
+        conv.status(
+          `[${conv.persona.name} submitted invalid ${config.finalLabel} — asking them to correct: ${issues}]`
+        );
+        // Every tool_use block in the assistant turn needs a matching
+        // tool_result before we can ask the model to try again.
+        const toolResults: ToolResultBlock[] = toolUses.map((tu) =>
+          tu.id === finalCall.id
+            ? {
+                type: "tool_result",
+                toolUseId: tu.id,
+                content:
+                  `Invalid input for ${config.finalToolName}: ${issues}\n` +
+                  `Your ${config.finalToolName} call was rejected and nothing was recorded. ` +
+                  `Call ${config.finalToolName} again with a corrected, complete input that matches its schema ` +
+                  `(pay special attention to nested objects and arrays). Do not call any other tool in this turn.`,
+                isError: true,
+              }
+            : {
+                type: "tool_result",
+                toolUseId: tu.id,
+                content: `Not executed because the ${config.finalToolName} call in the same turn had invalid input.`,
+                isError: true,
+              }
+        );
+        conv.messages.push({ role: "user", content: toolResults });
+        continue;
+      }
     }
 
     const toolResults: ToolResultBlock[] = [];
@@ -519,6 +559,18 @@ async function runToolLoop<T>(
       ],
     });
   }
+}
+
+function formatValidationError(err: unknown): string {
+  if (err instanceof ZodError) {
+    return err.issues
+      .map((issue) => {
+        const path = issue.path.length ? issue.path.join(".") : "(root)";
+        return `${path}: ${issue.message}`;
+      })
+      .join("; ");
+  }
+  return err instanceof Error ? err.message : String(err);
 }
 
 function unansweredToolUses(

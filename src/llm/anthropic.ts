@@ -40,10 +40,7 @@ export class AnthropicClient implements ModelClient {
         },
       ],
       tools: opts.tools.map(toAnthropicTool),
-      tool_choice:
-        opts.toolChoice.type === "tool"
-          ? { type: "tool", name: opts.toolChoice.name }
-          : { type: "any" },
+      tool_choice: toAnthropicToolChoice(opts.model, opts.toolChoice),
       messages: withCacheBreakpoint(opts.messages).map(toAnthropicMessage),
     });
 
@@ -66,6 +63,31 @@ export class AnthropicClient implements ModelClient {
       },
     };
   }
+}
+
+// Models from Claude Sonnet 5.5 / Opus 5.5 onward reject forced tool choice
+// ("any" and "tool") with a 400 error. Fall back to auto for them and for
+// unknown newer models.
+const FORCED_TOOL_CHOICE_MODELS = new Set([
+  "claude-opus-5",
+  "claude-opus-4-8",
+  "claude-opus-4-7",
+  "claude-opus-4-6",
+  "claude-sonnet-5",
+  "claude-sonnet-4-6",
+  "claude-haiku-4-5",
+]);
+
+function toAnthropicToolChoice(
+  model: string,
+  toolChoice: CreateModelResponseOptions["toolChoice"]
+): Anthropic.ToolChoice {
+  if (!FORCED_TOOL_CHOICE_MODELS.has(model)) {
+    return { type: "auto" };
+  }
+  return toolChoice.type === "tool"
+    ? { type: "tool", name: toolChoice.name }
+    : { type: "any" };
 }
 
 function toAnthropicTool(tool: ToolDefinition): Anthropic.Tool {
@@ -119,6 +141,11 @@ function toAnthropicBlock(block: ContentBlock): Anthropic.ContentBlockParam | nu
       content: block.content,
       is_error: block.isError,
     };
+  }
+  if (block.type === "provider_item" && block.provider === "anthropic") {
+    // Echo thinking / redacted_thinking blocks back unchanged; newer models
+    // validate them against the conversation prefix.
+    return block.item as Anthropic.ContentBlockParam;
   }
   return null;
 }

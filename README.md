@@ -323,9 +323,9 @@ npm run review -- --status
 This checks whether each provider has a key in the environment or
 `~/.persona-review/keys.yaml`; it does not print API key values.
 
-**Model:** Anthropic defaults to `claude-sonnet-5`; OpenAI defaults to
+**Model:** Anthropic defaults to `claude-sonnet-5-5`; OpenAI defaults to
 `gpt-5.6-luna`; Google defaults to `gemini-3.6-flash`. Override
-any provider with `--model`, e.g. `--model claude-opus-5`,
+any provider with `--model`, e.g. `--model claude-opus-5-5`,
 `--model gpt-5.5`, or `--model gemini-3.5-flash`.
 
 ---
@@ -620,7 +620,7 @@ npm run review -- --version
                            (default template: ./submit-data.yaml).
   -y, --yes                Skip the --allow-submit consent prompt.
   --model <id>             Provider-specific model id (defaults:
-                           Anthropic claude-sonnet-5, OpenAI gpt-5.6-luna,
+                           Anthropic claude-sonnet-5-5, OpenAI gpt-5.6-luna,
                            Google gemini-3.6-flash).
   --cost-cap-usd <n>       Hard cost cap in USD per (URL, persona) session
                            (default: 1.0). Includes review + all REPL turns.
