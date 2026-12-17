@@ -62,29 +62,18 @@ export const PRICING: Record<string, ModelPricing> = {
     cacheWriteUsdPerMTok: 2.5,
     cacheReadUsdPerMTok: 0.25,
   },
-  "google:gemini-3.1-pro-preview-customtools": {
-    inputUsdPerMTok: 2,
-    outputUsdPerMTok: 12,
-    cacheWriteUsdPerMTok: 2,
-    cacheReadUsdPerMTok: 0.2,
-    promptTokenThreshold: 200_000,
-    inputUsdPerMTokAboveThreshold: 4,
-    outputUsdPerMTokAboveThreshold: 18,
-    cacheWriteUsdPerMTokAboveThreshold: 4,
-    cacheReadUsdPerMTokAboveThreshold: 0.4,
-  },
-  "google:gemini-3.6-flash": {
+  "google:gemini-4-hydrogen": {
     inputUsdPerMTok: 1.5,
     outputUsdPerMTok: 7.5,
     // Google charges cached-context reads, not a per-token cache-write premium.
     cacheWriteUsdPerMTok: 1.5,
-    cacheReadUsdPerMTok: 0.15,
+    cacheReadUsdPerMTok: 0.075,
   },
-  "google:gemini-3.5-flash": {
-    inputUsdPerMTok: 1.5,
-    outputUsdPerMTok: 9,
+  "google:gemini-4-neon": {
+    inputUsdPerMTok: 3,
+    outputUsdPerMTok: 15,
     // Google charges cached-context reads, not a per-token cache-write premium.
-    cacheWriteUsdPerMTok: 1.5,
+    cacheWriteUsdPerMTok: 3,
     cacheReadUsdPerMTok: 0.15,
   },
 };
