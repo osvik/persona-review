@@ -1,9 +1,11 @@
 import { spawnSync } from "node:child_process";
 import { chmodSync } from "node:fs";
 import { createRequire } from "node:module";
+import path from "node:path";
 
 const require = createRequire(import.meta.url);
-const tscBin = require.resolve("typescript/bin/tsc");
+const typescriptPackage = require.resolve("typescript/package.json");
+const tscBin = path.join(path.dirname(typescriptPackage), "bin/tsc");
 
 const result = spawnSync(process.execPath, [tscBin], {
   stdio: "inherit",
