@@ -14,7 +14,7 @@
 - [x] 2. Cover pure modules with unit tests — completed 2026-12-18. Added tests for cost, submit data, personas, defaults, API keys, review schemas/prompt, TUI state reducer, agent helpers, and Playwright env helpers; existing validation tests kept unchanged; `typecheck` and `test` (83 passing) pass.
 - [x] 3. Refactor for testability and test high-risk flows — completed 2026-12-18. Extracted pure CLI modules (`src/cli-args.ts`, `src/cli-format.ts`, `src/numeric.ts`) and added isolated-HOME CLI subprocess smoke tests; added `BrowserSessionLike`/`OpenableBrowserSessionLike` plus session/client injection to `openConversation` and scripted agent-loop tests; split `src/server.ts` into `createApp()` + entrypoint with ephemeral-port route tests; added fetch/SDK injection seams and mapping/parsing tests for Anthropic, OpenAI, and Google adapters. `npm test` passes 175 offline tests; `npm run typecheck` passes.
 - [x] 4. Add browser safety integration tests — completed 2026-12-18. Added local `node:http` fixture server and Playwright suite under `test/integration/` covering observation/device profiles, typing/scrolling/clicking, opt-in submission, and cross-page navigation blocking/enabling; added configurable `settleDelayMs` option (default preserved); suite skips with a clear message when Chromium is absent. `npm run test:browser` passes 12 tests with Chromium installed.
-- [x] 5. Add CI, coverage, and documentation — completed 2026-12-18. Added Codeberg Forgejo Actions workflow `.forgejo/workflows/ci.yml` (Node 20 + current LTS: `npm ci`, typecheck, test, build); documented test commands, conventions, and CI/Chromium requirements in README; recorded coverage baseline and resolved open decisions. Also added `scripts/run-tests.mjs` so the default suite runs only top-level `test/*.test.ts` on Node 20+ (no glob dependency, browser tests stay out of `npm test`).
+- [x] 5. Add CI, coverage, and documentation — completed 2026-12-18. Added Codeberg Forgejo Actions workflow `.forgejo/workflows/ci.yml` (Node 22 + current LTS: `npm ci`, typecheck, test, build); documented test commands, conventions, and CI/Chromium requirements in README; recorded coverage baseline and resolved open decisions. Also added `scripts/run-tests.mjs` so the default suite runs only top-level `test/*.test.ts` on Node 22+ (no glob dependency, browser tests stay out of `npm test`).
 
 > Continuation notes for the next session are at the end of this file under "Session handoff".
 
@@ -374,7 +374,7 @@
 - Add workflow for the primary repository host (Codeberg/Forgejo or GitHub Actions, based on where CI should run).
 
 #### 5.1.2 Core job
-- Run `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` on Node 20 and current LTS.
+- Run `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` on Node 22 and current LTS.
 
 #### 5.1.3 Optional browser job
 - Add a separate job for browser integration tests only if Chromium installation is reliable in CI; otherwise document local/nightly execution.
@@ -456,7 +456,7 @@
   - `npm run test:coverage` passes; baseline is recorded in section 5.2.3.
   - `npm run test:browser` passes 12/12 (~20s) with Chromium installed; it skips with a clear message when Chromium is missing.
   - `npm run build` passes.
-- **Important script fix:** test scripts now use `scripts/run-tests.mjs`, which collects top-level `test/*.test.ts` for `test`/`test:watch`/`test:coverage` and recursively collects `test/integration/**/*.test.ts` for `test:browser`. The previous `test/**/*.test.ts` glob also matched `test/integration/browser.test.ts` because `**` can match zero directories, pulling browser tests into the default suite; the JavaScript launcher also avoids relying on Node 21+ glob support in Node 20 CI or on shell globbing on Windows.
+- **Important script fix:** test scripts now use `scripts/run-tests.mjs`, which collects top-level `test/*.test.ts` for `test`/`test:watch`/`test:coverage` and recursively collects `test/integration/**/*.test.ts` for `test:browser`. The previous `test/**/*.test.ts` glob also matched `test/integration/browser.test.ts` because `**` can match zero directories, pulling browser tests into the default suite; the JavaScript launcher also avoids relying on Node 21+ glob support in Node 22 CI or on shell globbing on Windows.
 
 ### What changed / key seams for future work
 - **CLI:** pure parsing/resolution/conflict checks and `CliError` live in `src/cli-args.ts`; pure formatting lives in `src/cli-format.ts`; strict decimal parsing shared with the TUI lives in `src/numeric.ts`. `src/cli.ts` handles I/O/process orchestration. Subprocess smoke tests spawn `node --import tsx src/cli.ts` with an isolated temp `HOME` and provider keys unset (source entrypoint, so no prior build is required).
@@ -469,5 +469,5 @@
 ### Notes / possible follow-ups (not required)
 - `browser.ts` click/type still use hardcoded 5s action timeouts; the invalid-ref integration test takes ~5s. An injectable action-timeout option could speed up `test:browser` if desired.
 - Default coverage under-reports `cli.ts` (dispatch/install-browsers/REPL partly only in subprocess smoke tests) and `browser.ts` (exercised separately by `test:browser`). No global coverage threshold was added.
-- CI (`ci.yml`) runs only the offline core job on Node 20 and current LTS (`lts` container tag). Browser tests are documented as local because Chromium download/installation reliability in CI was not verified.
+- CI (`ci.yml`) runs only the offline core job on Node 22 and current LTS (`lts` container tag). Browser tests are documented as local because Chromium download/installation reliability in CI was not verified.
 - Existing data quirks intentionally left untouched: `describeSubmitData` untrimmed custom values/whitespace optional fields/missing `region`, `test_bic`, `test_account_holder`; `writeApiKey` does not validate non-string sibling entries.

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Cross-platform test launcher for Node 20+: expands the test file set in
+// Cross-platform test launcher for Node 22+: expands the test file set in
 // JavaScript instead of relying on shell globbing or Node 21+ glob support.
 import { readdirSync } from "node:fs";
 import { spawn } from "node:child_process";

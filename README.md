@@ -125,7 +125,7 @@ Entry points:
 
 ## Prerequisites
 
-- **[Node.js](https://nodejs.org/en/download) 20 or newer**
+- **[Node.js](https://nodejs.org/en/download) 22 or newer**
 - An **API key** from one of this providers:
   - **Anthropic** (default) — [console.anthropic.com](https://console.anthropic.com)
   - **OpenAI** with `--provider openai` [platform.openai.com](https://platform.openai.com/)
@@ -140,7 +140,7 @@ Choose ONE of the methods bellow. If you prefer you can use the **[free Google C
 
 ### 1. Install via npm (use with npx)
 
-You just need to have installed [Nodejs version 20 or more](https://nodejs.org/en/download).
+You just need to have installed [Nodejs version 22 or more](https://nodejs.org/en/download).
 
 To install the browser dependency, run this once:
 
@@ -227,7 +227,7 @@ This method takes much longer to install, as you have to download the Docker ima
 Create the container from the terminal (just once):
 
 ```bash
-docker run -it --init --ipc=host --name persona-review node:20-bookworm /bin/bash
+docker run -it --init --ipc=host --name persona-review node:22-bookworm /bin/bash
 ```
 
 **Install inside your container (just once):**
@@ -236,7 +236,7 @@ docker run -it --init --ipc=host --name persona-review node:20-bookworm /bin/bas
 npx persona-review --install-browsers
 ```
 
-The official `node:20-bookworm` image runs as root by default, so this command
+The official `node:22-bookworm` image runs as root by default, so this command
 can install both the browser artifacts and the Linux packages Chromium needs.
 
 Test it with your API key:
@@ -718,7 +718,7 @@ same defaults (`~/.persona-review/defaults.yaml`), personas (built-in +
 Requirements:
 
 - An interactive terminal (TTY). Over SSH, connect with `ssh -t`.
-- All the other CLI requirements (Node 20+, Chromium via
+- All the other CLI requirements (Node 22+, Chromium via
   `--install-browsers`, an API key for the selected provider).
 
 Inside the TUI:
@@ -987,7 +987,7 @@ Test conventions:
   chromium`, or `npm run review -- --install-browsers`). If Chromium is
   unavailable the tests skip with a clear message. They are not part of
   `npm test` and run locally, not in CI.
-- CI runs on Codeberg Forgejo Actions (`.forgejo/workflows/ci.yml`) on Node 20
+- CI runs on Codeberg Forgejo Actions (`.forgejo/workflows/ci.yml`) on Node 22
   and the current LTS Node image: `npm ci`, `npm run typecheck`, `npm test`,
   and `npm run build`.
 
@@ -1064,7 +1064,7 @@ test/
   helpers/        # Temp workspaces, env isolation, fixtures, fakes.
   integration/    # Playwright + local fixture server browser safety tests.
 .forgejo/
-  workflows/ci.yml # Codeberg Forgejo Actions CI (Node 20 + current LTS).
+  workflows/ci.yml # Codeberg Forgejo Actions CI (Node 22 + current LTS).
 package.json      # Package metadata, CLI bin, npm scripts, dependencies.
 tsconfig.json     # TypeScript compiler settings.
 LICENSE           # GNU Affero General Public License v3.0.
