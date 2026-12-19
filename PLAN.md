@@ -12,9 +12,9 @@
 
 - [x] 1. Establish test foundations — completed 2026-12-18. Added `test/helpers/` (temp workspace, env isolation, fixtures, fake `ModelClient`, fake browser session) and reserved `npm run test:browser` for `test/integration/**/*.test.ts`; `typecheck`, `test`, and `build` pass.
 - [x] 2. Cover pure modules with unit tests — completed 2026-12-18. Added tests for cost, submit data, personas, defaults, API keys, review schemas/prompt, TUI state reducer, agent helpers, and Playwright env helpers; existing validation tests kept unchanged; `typecheck` and `test` (83 passing) pass.
-- [ ] 3. Refactor for testability and test high-risk flows
-- [ ] 4. Add browser safety integration tests
-- [ ] 5. Add CI, coverage, and documentation
+- [x] 3. Refactor for testability and test high-risk flows — completed 2026-12-18. Extracted pure CLI modules (`src/cli-args.ts`, `src/cli-format.ts`, `src/numeric.ts`) and added isolated-HOME CLI subprocess smoke tests; added `BrowserSessionLike`/`OpenableBrowserSessionLike` plus session/client injection to `openConversation` and scripted agent-loop tests; split `src/server.ts` into `createApp()` + entrypoint with ephemeral-port route tests; added fetch/SDK injection seams and mapping/parsing tests for Anthropic, OpenAI, and Google adapters. `npm test` passes 175 offline tests; `npm run typecheck` passes.
+- [x] 4. Add browser safety integration tests — completed 2026-12-18. Added local `node:http` fixture server and Playwright suite under `test/integration/` covering observation/device profiles, typing/scrolling/clicking, opt-in submission, and cross-page navigation blocking/enabling; added configurable `settleDelayMs` option (default preserved); suite skips with a clear message when Chromium is absent. `npm run test:browser` passes 12 tests with Chromium installed.
+- [x] 5. Add CI, coverage, and documentation — completed 2026-12-18. Added Codeberg Forgejo Actions workflow `.forgejo/workflows/ci.yml` (Node 20 + current LTS: `npm ci`, typecheck, test, build); documented test commands, conventions, and CI/Chromium requirements in README; recorded coverage baseline and resolved open decisions. Also added `scripts/run-tests.mjs` so the default suite runs only top-level `test/*.test.ts` on Node 20+ (no glob dependency, browser tests stay out of `npm test`).
 
 > Continuation notes for the next session are at the end of this file under "Session handoff".
 
@@ -210,7 +210,7 @@
 
 ---
 
-## 3. Refactor for testability and test high-risk flows
+## 3. Refactor for testability and test high-risk flows (completed)
 
 ### 3.1 CLI argument handling and formatting
 
@@ -310,7 +310,7 @@
 
 ---
 
-## 4. Add browser safety integration tests
+## 4. Add browser safety integration tests (completed)
 
 ### 4.1 Create offline fixtures
 
@@ -366,7 +366,7 @@
 
 ---
 
-## 5. Add CI, coverage, and documentation
+## 5. Add CI, coverage, and documentation (completed)
 
 ### 5.1 CI workflow
 
@@ -387,6 +387,11 @@
 
 #### 5.2.2 Add focused thresholds
 - If thresholds are added later, set them per critical area after reviewing real coverage rather than failing early builds.
+
+#### 5.2.3 Recorded baseline (2026-12-18, default offline suite)
+- All files: 89.32% lines / 92.74% branches / 81.56% functions.
+- Pure/refactored modules: `cli-args.ts`, `cli-format.ts`, `cost.ts`, `defaults.ts`, `keys.ts`, `review.ts`, `numeric.ts`, `tui/state.ts`, `tui/validate.ts`, `playwright-env.ts` at 100% lines; `agent.ts` 97.67%; `server.ts` 95.53%; `llm/anthropic.ts` 98.10%; `llm/google.ts` and `llm/openai.ts` 100%.
+- `cli.ts` 49.76% lines (process dispatch/install/repl remains only partly exercised by subprocess smoke tests, which are not instrumented by the in-process coverage runner) and `browser.ts` 55.45% lines (covered separately by `npm run test:browser`, not included in default coverage). No global threshold was added.
 
 ### 5.3 Documentation
 
@@ -431,31 +436,38 @@
 ### 6.3 Decisions to confirm before locking tests
 
 #### 6.3.1 Server chat failure status
-- Confirm whether a failed chat turn should leave the session status as `"completed"` (current behavior) or `"failed"` before asserting it.
+- **Decided 2026-12-18:** a failed chat turn now sets `session.status = "failed"` and records `session.error`, matching the web UI's `"failed"` branch. A retry sets `"running"` again and clears `error` on success. Covered in `test/server.test.ts`.
 
 #### 6.3.2 Anthropic forced tool choice policy
-- Confirm the intended model list and fallback behavior for `toAnthropicToolChoice`; clarify naming/comments before locking tests.
+- **Decided 2026-12-18:** forced tool choice is an allowlist of models known to support it (renamed `SUPPORTS_FORCED_TOOL_CHOICE_MODELS` with clarified comments); newer or unknown models fall back to `{ type: "auto" }`. Locked in `test/llm-anthropic.test.ts` (including `claude-sonnet-5-5`, `claude-opus-5-5`, `claude-future-9`, `claude-sonnet-5`, and `claude-haiku-4-5`).
 
 #### 6.3.3 Numeric input edge cases
-- Decide whether CLI/TUI validators should accept `+5`, hex strings, or scientific notation before adding characterization tests.
+- **Decided 2026-12-18:** CLI and TUI validators accept plain decimal notation only (trimmed); leading `+`, scientific notation, hex strings, `Infinity`, and `NaN` are rejected. Shared strict parser lives in `src/numeric.ts`; edge-case tests added to `test/validate.test.ts` and `test/cli-args.test.ts`.
 
 ---
 
-## Session handoff (2026-12-18)
+## Session handoff (2026-12-18, final)
 
 ### Current state
-- Sections 1 and 2 are complete; **next is section 3** (Phase 2: refactor for testability and test high-risk flows), then sections 4 and 5.
-- Finished commands: `npm run typecheck` passes; `npm test` passes **83/83** in ~0.6s; `npm run test:coverage` runs offline.
-- Phase 2 coverage baseline: `cost.ts`, `review.ts`, `tui/state.ts`, `playwright-env.ts` at 100% lines; `defaults.ts`, `keys.ts`, `persona.ts`, `submit-data.ts` at ~98–100%.
-- No commits were made. Git changes include the phase-1 `package.json`/`test/helpers/` work plus `PLAN.md` and the nine new test files. Leave git history/commits to the user.
-- Tests never must touch `~/.persona-review` or real API keys, and default `npm test` must stay offline/Chromium-free.
+- All phases (1–5) are complete. No commits were made; leave git history/commits to the user. Git changes include new source modules (`src/cli-args.ts`, `src/cli-format.ts`, `src/numeric.ts`), updates to `src/cli.ts`, `src/agent.ts`, `src/browser.ts`, `src/server.ts`, `src/llm/*.ts`, and `src/tui/validate.ts`, new tests under `test/` and `test/integration/`, new helpers under `test/helpers/`, script updates in `package.json`, `.forgejo/workflows/ci.yml`, plus `README.md` and `PLAN.md`.
+- Verified commands:
+  - `npm run typecheck` passes.
+  - `npm test` passes 175/175 in ~2–4s, offline and browser-free.
+  - `npm run test:coverage` passes; baseline is recorded in section 5.2.3.
+  - `npm run test:browser` passes 12/12 (~20s) with Chromium installed; it skips with a clear message when Chromium is missing.
+  - `npm run build` passes.
+- **Important script fix:** test scripts now use `scripts/run-tests.mjs`, which collects top-level `test/*.test.ts` for `test`/`test:watch`/`test:coverage` and recursively collects `test/integration/**/*.test.ts` for `test:browser`. The previous `test/**/*.test.ts` glob also matched `test/integration/browser.test.ts` because `**` can match zero directories, pulling browser tests into the default suite; the JavaScript launcher also avoids relying on Node 21+ glob support in Node 20 CI or on shell globbing on Windows.
 
-### Reuse in the next session
-- `test/helpers/index.ts`: `createTempWorkspace`, `withEnv`/`setEnv`/`snapshotEnv`, fixtures (`samplePersona`, `sampleFeedback`, `sampleSubmitData`, `sampleObservation`), `FakeModelClient`/`fakeModelResponse`, and `FakeBrowserSession`/`BrowserSessionLike`.
-- Start section 3 with **3.1 CLI extraction** (pure parsers/helpers + CLI subprocess smoke tests), then **3.2 agent loop** (introduce `BrowserSessionLike` injection, scripted fake model/browser), **3.3 server routes** (`createApp` factory + ephemeral port), and **3.4 LLM adapters** (`fetch`/SDK injection seams, mapping/parsing tests).
-- Confirm open decisions **6.3.1** (server chat failure status), **6.3.2** (Anthropic forced tool-choice policy), and **6.3.3** (numeric edge cases) before locking tests for those behaviors. `test/validate.test.ts` intentionally has no new edge-case tests yet.
+### What changed / key seams for future work
+- **CLI:** pure parsing/resolution/conflict checks and `CliError` live in `src/cli-args.ts`; pure formatting lives in `src/cli-format.ts`; strict decimal parsing shared with the TUI lives in `src/numeric.ts`. `src/cli.ts` handles I/O/process orchestration. Subprocess smoke tests spawn `node --import tsx src/cli.ts` with an isolated temp `HOME` and provider keys unset (source entrypoint, so no prior build is required).
+- **Agent:** `BrowserSessionLike` and `OpenableBrowserSessionLike` are exported from `src/browser.ts`; `OpenConversationOptions` accepts injected `session` and `client`; `PersonaConversation.session` is `BrowserSessionLike`. Tests use `FakeBrowserSession` (now implements `open`) and `FakeModelClient`.
+- **Server:** `createApp(deps)` is exported with injectable persona/agent/API-key/submit-data/session/logging dependencies and only listens when run as the server entrypoint. Invalid providers return an explicit 400 message. Failed chat turns now set `status: "failed"` and `error` (retry resets to running and clears the error).
+- **LLM adapters:** OpenAI and Gemini constructors accept an injectable `fetch` second argument; Anthropic accepts an injectable SDK `messages` client second argument. Anthropic forced-tool-choice allowlist renamed to `SUPPORTS_FORCED_TOOL_CHOICE_MODELS` with clarified comments.
+- **Browser:** `SessionOptions.settleDelayMs` added (default remains the 1000–1500ms random cushion; integration tests use `0`). Local fixture server is `test/integration/fixture-server.ts`; browser helpers are `test/integration/browser-helpers.ts`.
+- **Test helpers:** added `test/helpers/conversation.ts` (`sampleConversation`) and `test/helpers/http-server.ts` (`startTestServer`); `test/helpers/fake-browser.ts` now re-exports `BrowserSessionLike` from `src`; `test/helpers/index.ts` exports all helpers.
 
-### Nuances noticed while writing section 2 tests
-- `describeSubmitData` leaves custom values untrimmed, renders whitespace-only known optional fields (e.g. `date_of_birth`), and does not display `region`, `test_bic`, or `test_account_holder`. Section 2 tests avoid locking these quirks; decide during refactor if they should change.
-- `writeApiKey` does not validate non-string sibling entries in an existing keys file, while `lookupApiKey` throws on a non-string requested entry. Section 2 covers the lookup error and malformed-root errors; decide whether `writeApiKey` should also validate if touched.
-- `playwright-env.test.ts` temporarily stubs `process.platform` with restoration in `t.after()`; keep that pattern for platform-specific tests.
+### Notes / possible follow-ups (not required)
+- `browser.ts` click/type still use hardcoded 5s action timeouts; the invalid-ref integration test takes ~5s. An injectable action-timeout option could speed up `test:browser` if desired.
+- Default coverage under-reports `cli.ts` (dispatch/install-browsers/REPL partly only in subprocess smoke tests) and `browser.ts` (exercised separately by `test:browser`). No global coverage threshold was added.
+- CI (`ci.yml`) runs only the offline core job on Node 20 and current LTS (`lts` container tag). Browser tests are documented as local because Chromium download/installation reliability in CI was not verified.
+- Existing data quirks intentionally left untouched: `describeSubmitData` untrimmed custom values/whitespace optional fields/missing `region`, `test_bic`, `test_account_holder`; `writeApiKey` does not validate non-string sibling entries.

@@ -26,6 +26,27 @@ export type ClickResult =
   | { ok: true; submitted: boolean }
   | { ok: false; reason: string };
 
+export type ScrollDirection = "up" | "down";
+export type ScrollAmount = "viewport" | "page" | "to_top" | "to_bottom";
+
+/**
+ * Minimal browser surface used by the agent loop and the web server.
+ * `BrowserSession` satisfies it; tests can supply an in-memory fake.
+ */
+export interface BrowserSessionLike {
+  allowSubmit: boolean;
+  observe(): Promise<PageObservation>;
+  scroll(direction: ScrollDirection, amount?: ScrollAmount): Promise<ActionResult>;
+  click(ref: string): Promise<ClickResult>;
+  type(ref: string, text: string): Promise<ActionResult>;
+  close(): Promise<void>;
+}
+
+/** Browser session that can also navigate to the initial URL. */
+export interface OpenableBrowserSessionLike extends BrowserSessionLike {
+  open(url: string): Promise<{ loadMs: number }>;
+}
+
 export type SessionDevice = "mobile" | "desktop";
 
 export interface DeviceProfile {
@@ -66,6 +87,7 @@ export interface SessionOptions {
   fullPage?: boolean;
   jpegQuality?: number;
   timeoutMs?: number;
+  settleDelayMs?: number;
   allowSubmit?: boolean;
   allowDownloads?: boolean;
   allowCrossPageNavigation?: boolean;
@@ -82,6 +104,7 @@ export class BrowserSession {
   private fullPage: boolean;
   private jpegQuality: number;
   private timeoutMs: number;
+  private settleDelayMs: number | undefined;
   private allowDownloads: boolean;
   private allowCrossPageNavigation: boolean;
   private reviewedUrl: string | null = null;
@@ -94,6 +117,7 @@ export class BrowserSession {
     this.fullPage = opts.fullPage ?? false;
     this.jpegQuality = opts.jpegQuality ?? 70;
     this.timeoutMs = opts.timeoutMs ?? 30_000;
+    this.settleDelayMs = opts.settleDelayMs;
     this.allowSubmit = opts.allowSubmit ?? false;
     this.allowDownloads = opts.allowDownloads ?? false;
     this.allowCrossPageNavigation = opts.allowCrossPageNavigation ?? false;
@@ -143,8 +167,12 @@ export class BrowserSession {
     // Real users don't act in the same instant DOMContentLoaded fires — give
     // the page's DCL handlers a 1000-1500ms cushion to wire up before we
     // observe or interact, so the persona doesn't critique a half-booted UI.
-    const settleMs = 1000 + Math.floor(Math.random() * 500);
-    await this.page.waitForTimeout(settleMs);
+    // Tests can set an explicit settleDelayMs (including 0) to skip the wait.
+    const settleMs =
+      this.settleDelayMs ?? 1000 + Math.floor(Math.random() * 500);
+    if (settleMs > 0) {
+      await this.page.waitForTimeout(settleMs);
+    }
     return { loadMs: Date.now() - start };
   }
 

@@ -13,17 +13,23 @@ import type {
   ToolUseBlock,
 } from "./types.js";
 
+/** Minimal SDK surface used by the adapter; injectable for offline tests. */
+export type AnthropicMessagesClient = Pick<Anthropic, "messages">;
+
 export class AnthropicClient implements ModelClient {
   public readonly provider = "anthropic" as const;
-  private readonly client: Anthropic;
+  private readonly client: AnthropicMessagesClient;
 
-  constructor(apiKey = getRequiredApiKey("ANTHROPIC_API_KEY")) {
+  constructor(
+    apiKey = getRequiredApiKey("ANTHROPIC_API_KEY"),
+    client?: AnthropicMessagesClient
+  ) {
     if (!apiKey.trim()) {
       throw new Error(
         "ANTHROPIC_API_KEY is required. Set it as an environment variable or add it to ~/.persona-review/keys.yaml."
       );
     }
-    this.client = new Anthropic({ apiKey: apiKey.trim() });
+    this.client = client ?? new Anthropic({ apiKey: apiKey.trim() });
   }
 
   async createResponse(
@@ -66,9 +72,10 @@ export class AnthropicClient implements ModelClient {
 }
 
 // Models from Claude Sonnet 5.5 / Opus 5.5 onward reject forced tool choice
-// ("any" and "tool") with a 400 error. Fall back to auto for them and for
-// unknown newer models.
-const FORCED_TOOL_CHOICE_MODELS = new Set([
+// ("any" and "tool") with a 400 error. Keep an allowlist of models known to
+// support forced tool choice and fall back to "auto" for newer or unknown
+// models.
+const SUPPORTS_FORCED_TOOL_CHOICE_MODELS = new Set([
   "claude-opus-5",
   "claude-opus-4-8",
   "claude-opus-4-7",
@@ -82,7 +89,7 @@ function toAnthropicToolChoice(
   model: string,
   toolChoice: CreateModelResponseOptions["toolChoice"]
 ): Anthropic.ToolChoice {
-  if (!FORCED_TOOL_CHOICE_MODELS.has(model)) {
+  if (!SUPPORTS_FORCED_TOOL_CHOICE_MODELS.has(model)) {
     return { type: "auto" };
   }
   return toolChoice.type === "tool"

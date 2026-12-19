@@ -1,25 +1,22 @@
 import type {
   ActionResult,
   ClickResult,
+  OpenableBrowserSessionLike,
   PageObservation,
+  ScrollAmount,
+  ScrollDirection,
 } from "../../src/browser.js";
 import { sampleObservation } from "./fixtures.js";
 
-export type ScrollDirection = "up" | "down";
-export type ScrollAmount = "viewport" | "page" | "to_top" | "to_bottom";
-
-/**
- * Minimal browser surface used by the agent loop. The real `BrowserSession`
- * satisfies this; tests can supply `FakeBrowserSession` instead.
- */
-export interface BrowserSessionLike {
-  allowSubmit: boolean;
-  observe(): Promise<PageObservation>;
-  scroll(direction: ScrollDirection, amount?: ScrollAmount): Promise<ActionResult>;
-  click(ref: string): Promise<ClickResult>;
-  type(ref: string, text: string): Promise<ActionResult>;
-  close(): Promise<void>;
-}
+export type {
+  ActionResult,
+  BrowserSessionLike,
+  ClickResult,
+  OpenableBrowserSessionLike,
+  PageObservation,
+  ScrollAmount,
+  ScrollDirection,
+} from "../../src/browser.js";
 
 export interface FakeBrowserSessionOptions {
   allowSubmit?: boolean;
@@ -30,6 +27,7 @@ export interface FakeBrowserSessionOptions {
   scrollResult?: ActionResult;
   clickResult?: ClickResult;
   typeResult?: ActionResult;
+  loadMs?: number;
   onScroll?: (
     direction: ScrollDirection,
     amount: ScrollAmount
@@ -43,15 +41,17 @@ export interface FakeBrowserSessionOptions {
  * interaction and returns scripted results; it enforces no browser policy
  * itself so tests can drive submit/navigation outcomes explicitly.
  */
-export class FakeBrowserSession implements BrowserSessionLike {
+export class FakeBrowserSession implements OpenableBrowserSessionLike {
   allowSubmit: boolean;
   scrollResult: ActionResult;
   clickResult: ClickResult;
   typeResult: ActionResult;
+  loadMs: number;
   onScroll?: FakeBrowserSessionOptions["onScroll"];
   onClick?: FakeBrowserSessionOptions["onClick"];
   onType?: FakeBrowserSessionOptions["onType"];
 
+  readonly openCalls: string[] = [];
   readonly scrollCalls: Array<{
     direction: ScrollDirection;
     amount: ScrollAmount;
@@ -69,6 +69,7 @@ export class FakeBrowserSession implements BrowserSessionLike {
     this.scrollResult = options.scrollResult ?? { ok: true };
     this.clickResult = options.clickResult ?? { ok: true, submitted: false };
     this.typeResult = options.typeResult ?? { ok: true };
+    this.loadMs = options.loadMs ?? 12;
     this.onScroll = options.onScroll;
     this.onClick = options.onClick;
     this.onType = options.onType;
@@ -86,6 +87,11 @@ export class FakeBrowserSession implements BrowserSessionLike {
   setObservation(observation: PageObservation): void {
     this.observationQueue = [];
     this.currentObservation = observation;
+  }
+
+  async open(url: string): Promise<{ loadMs: number }> {
+    this.openCalls.push(url);
+    return { loadMs: this.loadMs };
   }
 
   async observe(): Promise<PageObservation> {

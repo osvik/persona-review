@@ -11,11 +11,17 @@ import type {
 
 const RESPONSES_URL = "https://api.openai.com/v1/responses";
 
+export type FetchLike = typeof fetch;
+
 export class OpenAIResponsesClient implements ModelClient {
   public readonly provider = "openai" as const;
   private readonly apiKey: string;
+  private readonly fetchImpl: FetchLike;
 
-  constructor(apiKey = getRequiredApiKey("OPENAI_API_KEY")) {
+  constructor(
+    apiKey = getRequiredApiKey("OPENAI_API_KEY"),
+    fetchImpl: FetchLike = globalThis.fetch
+  ) {
     const key = apiKey.trim();
     if (!key) {
       throw new Error(
@@ -23,12 +29,13 @@ export class OpenAIResponsesClient implements ModelClient {
       );
     }
     this.apiKey = key;
+    this.fetchImpl = fetchImpl;
   }
 
   async createResponse(
     opts: CreateModelResponseOptions
   ): Promise<ModelResponse> {
-    const response = await fetch(RESPONSES_URL, {
+    const response = await this.fetchImpl(RESPONSES_URL, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${this.apiKey}`,

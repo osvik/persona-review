@@ -11,11 +11,17 @@ import type {
 
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta";
 
+export type FetchLike = typeof fetch;
+
 export class GoogleGeminiClient implements ModelClient {
   public readonly provider = "google" as const;
   private readonly apiKey: string;
+  private readonly fetchImpl: FetchLike;
 
-  constructor(apiKey = getRequiredApiKey("GEMINI_API_KEY")) {
+  constructor(
+    apiKey = getRequiredApiKey("GEMINI_API_KEY"),
+    fetchImpl: FetchLike = globalThis.fetch
+  ) {
     const key = apiKey.trim();
     if (!key) {
       throw new Error(
@@ -23,12 +29,13 @@ export class GoogleGeminiClient implements ModelClient {
       );
     }
     this.apiKey = key;
+    this.fetchImpl = fetchImpl;
   }
 
   async createResponse(
     opts: CreateModelResponseOptions
   ): Promise<ModelResponse> {
-    const response = await fetch(
+    const response = await this.fetchImpl(
       `${GEMINI_API_BASE}/${modelPath(opts.model)}:generateContent`,
       {
         method: "POST",

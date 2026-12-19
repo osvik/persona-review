@@ -17,6 +17,12 @@ describe("parsePositiveInteger", () => {
     }
   });
 
+  it("rejects leading plus signs, scientific notation, and hex strings", () => {
+    for (const raw of ["+5", "1e3", "0x10"]) {
+      assert.equal(parsePositiveInteger(raw).ok, false, `expected ${JSON.stringify(raw)} to fail`);
+    }
+  });
+
   it("reports the expected error messages", () => {
     assert.deepEqual(parsePositiveInteger(""), {
       ok: false,
@@ -37,6 +43,12 @@ describe("parsePositiveNumber", () => {
 
   it("rejects empty, zero, negative, infinite and non-numeric input", () => {
     for (const raw of ["", "  ", "0", "-2", "Infinity", "-Infinity", "abc", "NaN"]) {
+      assert.equal(parsePositiveNumber(raw).ok, false, `expected ${JSON.stringify(raw)} to fail`);
+    }
+  });
+
+  it("rejects leading plus signs, scientific notation, and hex strings", () => {
+    for (const raw of ["+1.5", "1e3", "0x10"]) {
       assert.equal(parsePositiveNumber(raw).ok, false, `expected ${JSON.stringify(raw)} to fail`);
     }
   });

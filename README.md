@@ -40,6 +40,7 @@ Reactions are written in the page's own language, as a native speaker.
   - [Scope and safety](#scope-and-safety)
   - [Development](#development)
     - [Build it](#build-it)
+    - [Tests](#tests)
     - [About the TUI](#about-the-tui)
 
 ---
@@ -959,6 +960,37 @@ npm run build        # compile to dist/
 npm run review -- <url>   # run the compiled CLI
 ```
 
+### Tests
+
+```bash
+npm test             # deterministic, offline unit/agent/server/adapter tests
+npm run test:watch   # same suite in watch mode
+npm run test:coverage
+npm run test:browser # Playwright browser integration tests (needs Chromium)
+npm run typecheck    # also type-checks test/ and test/helpers/
+```
+
+Test conventions:
+
+- `npm test` runs `test/*.test.ts` only. It needs no API keys, no network,
+  and no Chromium, and it never touches your real `~/.persona-review` files.
+  File and environment changes use temporary directories and restored env
+  vars from `test/helpers/`.
+- Agent tests inject `FakeModelClient` and `FakeBrowserSession` (no LLM or
+  browser); server tests start `createApp()` on an ephemeral loopback port
+  with fake dependencies; LLM adapter tests inject fake `fetch`/SDK clients.
+- CLI smoke tests spawn the CLI entrypoint in a subprocess with an isolated
+  temporary `HOME` and no provider API keys.
+- `npm run test:browser` runs the Playwright safety tests in
+  `test/integration/` against a local `node:http` fixture server. It needs
+  Chromium for the bundled Playwright version (`npx playwright install
+  chromium`, or `npm run review -- --install-browsers`). If Chromium is
+  unavailable the tests skip with a clear message. They are not part of
+  `npm test` and run locally, not in CI.
+- CI runs on Codeberg Forgejo Actions (`.forgejo/workflows/ci.yml`) on Node 20
+  and the current LTS Node image: `npm ci`, `npm run typecheck`, `npm test`,
+  and `npm run build`.
+
 Source layout:
 
 ```
@@ -968,16 +1000,22 @@ src/
   browser.ts      # Playwright browser session: open, observe, scroll, click,
                   #   type, close; blocks submits, downloads, and cross-page
                   #   navigation unless enabled.
-  cli.ts          # CLI entry: flags, persona loading, provider key checks,
-                  #   --allow-submit consent, JSON/prose output, REPL.
+  cli.ts          # CLI entry: persona loading, provider key checks,
+                  #   --allow-submit consent, JSON/prose output, REPL,
+                  #   browser installation, and process dispatch.
+  cli-args.ts     # Pure CLI argument parsing, defaults resolution, and
+                  #   flag-conflict validation.
+  cli-format.ts   # Pure CLI output formatting: help, status, persona list,
+                  #   prose feedback, usage lines, consent banner.
+  numeric.ts      # Shared strict decimal parsers for CLI and TUI inputs.
   cost.ts         # Per-provider/model pricing and CostTracker cap enforcement.
   defaults.ts     # User defaults file creation/loading and option validation.
   keys.ts         # API key lookup: environment variables and ~/.persona-review/keys.yaml.
   persona.ts      # Persona Zod schema + YAML loader/listing helpers.
   review.ts       # Feedback/follow-up schemas, tool schemas, and system prompt
                   #   builder including conditional submission policy.
-  server.ts       # Express web server: REST API routes (/api/config, /api/review/*),
-                  #   static file serving for public/, and session management.
+  server.ts       # Express app factory (createApp) and entrypoint: REST API
+                  #   routes (/api/config, /api/review/*), static files, sessions.
   submit-data.ts  # Test-identity Zod schema + loader; resolves first_name to
                   #   the persona's name when YAML leaves it null.
   user-config.ts  # Cross-platform paths for ~/.persona-review resources.
@@ -1019,6 +1057,14 @@ public/
 .env.example      # Template documenting available env vars.
 scripts/
   build.mjs       # Build script: runs tsc to compile src/ to dist/.
+  run-tests.mjs   # Cross-platform test launcher (unit: test/*.test.ts;
+                  #   --browser: test/integration/**/*.test.ts).
+test/
+  *.test.ts       # Offline default suite (cost, data, CLI, agent, server, LLM).
+  helpers/        # Temp workspaces, env isolation, fixtures, fakes.
+  integration/    # Playwright + local fixture server browser safety tests.
+.forgejo/
+  workflows/ci.yml # Codeberg Forgejo Actions CI (Node 20 + current LTS).
 package.json      # Package metadata, CLI bin, npm scripts, dependencies.
 tsconfig.json     # TypeScript compiler settings.
 LICENSE           # GNU Affero General Public License v3.0.

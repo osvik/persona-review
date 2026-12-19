@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  core:
+    runs-on: docker
+    container:
+      image: node:${{ matrix.node }}-bookworm
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["20", "lts"]
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - name: Show Node and npm versions
+        run: node --version && npm --version
+      - name: Install dependencies
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build

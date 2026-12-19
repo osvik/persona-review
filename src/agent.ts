@@ -2,7 +2,9 @@ import { ZodError } from "zod";
 import type { Persona } from "./persona.js";
 import {
   BrowserSession,
+  type BrowserSessionLike,
   type DeviceProfile,
+  type OpenableBrowserSessionLike,
   type PageObservation,
   type SessionDevice,
   profileFor,
@@ -73,6 +75,10 @@ export interface OpenConversationOptions {
   allowDownloads?: boolean;
   allowCrossPageNavigation?: boolean;
   submitData?: SubmitData;
+  /** Optional injected browser session (tests); defaults to BrowserSession. */
+  session?: OpenableBrowserSessionLike;
+  /** Optional injected model client (tests); defaults to the provider adapter. */
+  client?: ModelClient;
 }
 
 export type RunReviewOptions = OpenConversationOptions;
@@ -80,7 +86,7 @@ export type RunReviewOptions = OpenConversationOptions;
 export interface PersonaConversation {
   persona: Persona;
   url: string;
-  session: BrowserSession;
+  session: BrowserSessionLike;
   costTracker: CostTracker;
   client: ModelClient;
   provider: Provider;
@@ -236,15 +242,18 @@ export async function openConversation(
       "openConversation: allowSubmit=true requires submitData. Load it with loadSubmitData() and pass it in."
     );
   }
-  const session = new BrowserSession({
-    device,
-    fullPage: opts.fullPage ?? false,
-    allowSubmit,
-    allowDownloads: opts.allowDownloads ?? false,
-    allowCrossPageNavigation,
-  });
+  const session =
+    opts.session ??
+    new BrowserSession({
+      device,
+      fullPage: opts.fullPage ?? false,
+      allowSubmit,
+      allowDownloads: opts.allowDownloads ?? false,
+      allowCrossPageNavigation,
+    });
+  session.allowSubmit = allowSubmit;
   const profile = profileFor(device);
-  const client = createModelClient(provider);
+  const client = opts.client ?? createModelClient(provider);
 
   status(
     `[${persona.name} (${persona.id}, ${device} ${profile.viewport.width}x${profile.viewport.height}, ${provider}/${model}) is loading ${url}...]`
