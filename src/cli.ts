@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { createWriteStream, existsSync, readFileSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { createRequire } from "node:module";
 import os from "node:os";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -31,6 +30,10 @@ import {
   shouldUseManagedCloudShellBrowserPath,
 } from "./playwright-env.js";
 import {
+  loadPlaywrightRegistry,
+  type PlaywrightRegistryModule,
+} from "./playwright-registry.js";
+import {
   CliError,
   PROVIDERS,
   parseArgs,
@@ -51,26 +54,6 @@ import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-interface PlaywrightExecutable {
-  directory: string;
-  executablePath(): string | undefined;
-  downloadURLs?: string[];
-}
-
-interface PlaywrightRegistryModule {
-  installBrowsersForNpmInstall(browsers: string[]): Promise<unknown>;
-  registry: {
-    resolveBrowsers(
-      aliases: string[],
-      options: { shell?: "no" | "only" | undefined }
-    ): unknown[];
-    installDeps(executables: unknown[], dryRun: boolean): Promise<unknown>;
-    findExecutable(name: string): PlaywrightExecutable;
-  };
-}
-
-const require = createRequire(import.meta.url);
-
 function getPackageVersion(): string {
   const packageJson = JSON.parse(
     readFileSync(new URL("../package.json", import.meta.url), "utf8")
@@ -85,11 +68,7 @@ function printVersion() {
 
 function playwrightRegistry(): PlaywrightRegistryModule {
   configurePlaywrightEnvironment();
-  const packageJsonPath = require.resolve("playwright/package.json");
-  const playwrightRequire = createRequire(packageJsonPath);
-  return playwrightRequire(
-    "playwright-core/lib/server/registry/index"
-  ) as PlaywrightRegistryModule;
+  return loadPlaywrightRegistry();
 }
 
 async function installBrowsers(): Promise<void> {
@@ -136,7 +115,7 @@ async function installCloudShellBrowsers(): Promise<void> {
   if (!process.env.PLAYWRIGHT_BROWSERS_PATH) {
     process.env.PLAYWRIGHT_BROWSERS_PATH = cloudShellPersistentBrowserPath();
   }
-  const playwright = playwrightRegistryWithoutEnvironmentChanges();
+  const playwright = loadPlaywrightRegistry();
 
   console.error("Installing Linux host dependencies for Chromium...");
   const depExecutables = playwright.registry.resolveBrowsers(["chromium"], {
@@ -294,14 +273,6 @@ function runProcess(
       }
     });
   });
-}
-
-function playwrightRegistryWithoutEnvironmentChanges(): PlaywrightRegistryModule {
-  const packageJsonPath = require.resolve("playwright/package.json");
-  const playwrightRequire = createRequire(packageJsonPath);
-  return playwrightRequire(
-    "playwright-core/lib/server/registry/index"
-  ) as PlaywrightRegistryModule;
 }
 
 function isMissingPlaywrightBrowserError(error: unknown): boolean {
