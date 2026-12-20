@@ -157,7 +157,8 @@ install Chromium for a different Playwright package.
 In Google Cloud Shell, Playwright's bundled zip extractor hangs inside the
 gVisor sandbox (the download reaches 100%, then extraction stalls on the first
 large file). To work around this, persona-review downloads the browser archive
-itself and extracts it with the system `unzip` into
+itself (with system `curl` or `wget` when available) and extracts it with the
+system `unzip` into
 `$HOME/.cache/persona-review-ms-playwright`, the only filesystem that persists
 across Cloud Shell restarts. This needs the `unzip` package (preinstalled in
 Cloud Shell; if missing, run `sudo apt-get install -y unzip`).

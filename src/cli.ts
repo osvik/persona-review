@@ -178,26 +178,114 @@ async function downloadArchive(
   for (const url of urls) {
     try {
       console.error(`Downloading Chromium from ${url}...`);
-      const response = await fetch(url);
-      if (!response.ok || !response.body) {
-        throw new Error(`server returned HTTP ${response.status}`);
-      }
-      await pipeline(
-        Readable.fromWeb(
-          response.body as Parameters<typeof Readable.fromWeb>[0]
-        ),
-        createWriteStream(destination)
-      );
+      await downloadFile(url, destination);
       return;
     } catch (error) {
       lastError = error;
       const message = error instanceof Error ? error.message : String(error);
       console.error(`  download failed: ${message}`);
+      await rm(destination, { force: true }).catch(() => {});
     }
   }
   const message =
     lastError instanceof Error ? lastError.message : String(lastError);
   throw new Error(`Could not download Chromium from any mirror: ${message}`);
+}
+
+// Inside Cloud Shell's gVisor sandbox, Node's fetch (HTTP/2 via undici)
+// stalls against storage.googleapis.com and eventually fails with
+// "terminated", and Node's HTTP/1.1 client is still an order of
+// magnitude slower than system tools. Use curl or wget when available, and
+// keep Node's fetch as a fallback for minimal environments.
+async function downloadFile(
+  url: string,
+  destination: string
+): Promise<void> {
+  let lastError: unknown;
+  const downloaders: Array<{ command: string; args: string[] }> = [
+    {
+      command: "curl",
+      args: [
+        "-fLsS",
+        "--retry",
+        "3",
+        "--retry-delay",
+        "2",
+        "-o",
+        destination,
+        url,
+      ],
+    },
+    {
+      command: "wget",
+      args: ["-q", "-O", destination, url],
+    },
+  ];
+
+  for (const { command, args } of downloaders) {
+    try {
+      if ((await runDownloader(command, args)) === "ok") {
+        return;
+      }
+    } catch (error) {
+      lastError = error;
+      await rm(destination, { force: true }).catch(() => {});
+    }
+  }
+
+  try {
+    const response = await fetch(url);
+    if (!response.ok || !response.body) {
+      throw new Error(`server returned HTTP ${response.status}`);
+    }
+    await pipeline(
+      Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]),
+      createWriteStream(destination)
+    );
+    return;
+  } catch (error) {
+    throw lastError instanceof Error && lastError.message
+      ? new Error(
+          `${lastError.message}; fetch failed: ${
+            error instanceof Error ? error.message : String(error)
+          }`
+        )
+      : error;
+  }
+}
+
+function runDownloader(
+  command: string,
+  args: string[]
+): Promise<"ok" | "unavailable"> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, {
+      stdio: ["ignore", "inherit", "inherit"],
+    });
+    let failedToSpawn = false;
+    child.on("error", (error: NodeJS.ErrnoException) => {
+      failedToSpawn = true;
+      if (error.code === "ENOENT") {
+        resolve("unavailable");
+      } else {
+        reject(error);
+      }
+    });
+    child.on("close", (code, signal) => {
+      if (failedToSpawn) return;
+      if (code === 0) {
+        resolve("ok");
+      } else {
+        reject(
+          new Error(
+            signal
+              ? `${command} was terminated by ${signal}`
+              : `${command} exited with code ${code ?? "unknown"}`
+          )
+        );
+      }
+    });
+  });
 }
 
 function extractArchive(zipPath: string, destination: string): Promise<void> {
