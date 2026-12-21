@@ -169,12 +169,14 @@ describe("formatStatusReport", () => {
     assert.ok(text.includes("Models for --model:"));
     assert.ok(text.includes("  anthropic:"));
     assert.ok(text.includes("    - claude-sonnet-5-5 (default)"));
-    assert.ok(text.includes("    - claude-opus-5"));
+    assert.ok(text.includes("    - claude-haiku-5-5"));
+    assert.ok(text.includes("    - claude-opus-5-5"));
     assert.ok(text.includes("  openai:"));
     assert.ok(text.includes("    - gpt-6.3-astra"));
     assert.ok(text.includes("    - gpt-6.2-sol (default)"));
     assert.ok(text.includes("  google:"));
     assert.ok(text.includes("    - gemini-4-hydrogen (default)"));
+    assert.ok(text.includes("    - gemini-helium"));
     assert.ok(text.includes("Default sources:"));
     assert.ok(text.includes("  user defaults file: /tmp/defaults.yaml"));
     assert.ok(text.includes("  provider: openai (user)"));

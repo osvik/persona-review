@@ -28,14 +28,20 @@ function assertClose(actual: number, expected: number, epsilon = 1e-12): void {
 describe("pricing and model listing", () => {
   it("returns pricing entries and throws a helpful error for unknown models", () => {
     assert.equal(
-      pricingFor("anthropic", "claude-opus-5"),
-      PRICING["anthropic:claude-opus-5"]
+      pricingFor("anthropic", "claude-haiku-5-5"),
+      PRICING["anthropic:claude-haiku-5-5"]
     );
     assert.deepEqual(pricingFor("google", "gemini-4-neon"), {
       inputUsdPerMTok: 3,
       outputUsdPerMTok: 15,
       cacheWriteUsdPerMTok: 3,
       cacheReadUsdPerMTok: 0.15,
+    });
+    assert.deepEqual(pricingFor("google", "gemini-helium"), {
+      inputUsdPerMTok: 1.5,
+      outputUsdPerMTok: 7.5,
+      cacheWriteUsdPerMTok: 1.5,
+      cacheReadUsdPerMTok: 0.075,
     });
 
     assert.throws(() => pricingFor("openai", "missing-model"), {
@@ -58,9 +64,8 @@ describe("pricing and model listing", () => {
     }
 
     assert.deepEqual(availableModelsFor("anthropic"), [
-      "claude-opus-5",
+      "claude-haiku-5-5",
       "claude-opus-5-5",
-      "claude-sonnet-5",
       "claude-sonnet-5-5",
     ]);
     assert.deepEqual(availableModelsFor("openai"), [
@@ -72,6 +77,7 @@ describe("pricing and model listing", () => {
     assert.deepEqual(availableModelsFor("google"), [
       "gemini-4-hydrogen",
       "gemini-4-neon",
+      "gemini-helium",
     ]);
   });
 
@@ -93,14 +99,37 @@ describe("pricing and model listing", () => {
 
 describe("costFor", () => {
   it("applies input, output, cache-read, and cache-write rates", () => {
-    // anthropic:claude-opus-5: input $5, output $25, cache write $6.25, cache read $0.50 per MTok.
-    assert.equal(costFor("anthropic", "claude-opus-5", 1_000_000, 0), 5);
-    assert.equal(costFor("anthropic", "claude-opus-5", 0, 1_000_000), 25);
-    assert.equal(costFor("anthropic", "claude-opus-5", 0, 0, 1_000_000), 0.5);
-    assert.equal(costFor("anthropic", "claude-opus-5", 0, 0, 0, 1_000_000), 6.25);
+    // anthropic:claude-opus-5-5: input $4, output $20, cache write $5, cache read $0.20 per MTok.
+    assert.equal(costFor("anthropic", "claude-opus-5-5", 1_000_000, 0), 4);
+    assert.equal(costFor("anthropic", "claude-opus-5-5", 0, 1_000_000), 20);
+    assert.equal(costFor("anthropic", "claude-opus-5-5", 0, 0, 1_000_000), 0.2);
+    assert.equal(costFor("anthropic", "claude-opus-5-5", 0, 0, 0, 1_000_000), 5);
     assert.equal(
-      costFor("anthropic", "claude-opus-5", 1_000_000, 1_000_000, 1_000_000, 1_000_000),
-      36.75
+      costFor("anthropic", "claude-opus-5-5", 1_000_000, 1_000_000, 1_000_000, 1_000_000),
+      29.2
+    );
+    // anthropic:claude-haiku-5-5: up to 100k prompt tokens, input $0.10,
+    // output $0.50, cache write $0.125, cache read $0.01 per MTok.
+    assertClose(costFor("anthropic", "claude-haiku-5-5", 100_000, 0), 0.01);
+    assertClose(costFor("anthropic", "claude-haiku-5-5", 0, 1_000_000), 0.5);
+    assertClose(costFor("anthropic", "claude-haiku-5-5", 0, 0, 1_000_000), 0.01);
+    assertClose(costFor("anthropic", "claude-haiku-5-5", 0, 0, 0, 1_000_000), 0.125);
+  });
+
+  it("uses higher rates above the prompt threshold", () => {
+    // anthropic:claude-haiku-5-5 threshold 100,000 prompt tokens: above it,
+    // input $0.50, output $2.50, cache write $0.625, cache read $0.05 per MTok.
+    assertClose(costFor("anthropic", "claude-haiku-5-5", 100_001, 0), 0.0500005);
+    assertClose(
+      costFor(
+        "anthropic",
+        "claude-haiku-5-5",
+        100_001,
+        1_000_000,
+        1_000_000,
+        1_000_000
+      ),
+      (100_001 * 0.5 + 1_000_000 * 2.5 + 1_000_000 * 0.05 + 1_000_000 * 0.625) / 1e6
     );
   });
 
@@ -136,15 +165,15 @@ describe("costFor", () => {
 
 describe("CostTracker", () => {
   it("accumulates costs across multiple add() calls", () => {
-    const tracker = new CostTracker(10, "anthropic", "claude-opus-5");
+    const tracker = new CostTracker(10, "anthropic", "claude-opus-5-5");
 
     const first = tracker.add(1_000_000, 0);
-    assert.deepEqual(first, { usd: 5, total: 5 });
+    assert.deepEqual(first, { usd: 4, total: 4 });
 
     const second = tracker.add(0, 1_000_000, 1_000_000, 1_000_000);
-    assert.equal(second.usd, 31.75);
-    assert.equal(second.total, 36.75);
-    assert.equal(tracker.total(), 36.75);
+    assert.equal(second.usd, 25.2);
+    assert.equal(second.total, 29.2);
+    assert.equal(tracker.total(), 29.2);
   });
 
   it("clamps remaining() at zero", () => {

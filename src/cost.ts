@@ -15,29 +15,28 @@ export interface ModelPricing {
 // Public list prices, USD per million tokens.
 // Update if provider prices change.
 export const PRICING: Record<string, ModelPricing> = {
+  "anthropic:claude-haiku-5-5": {
+    inputUsdPerMTok: 0.1,
+    outputUsdPerMTok: 0.5,
+    cacheWriteUsdPerMTok: 0.125,
+    cacheReadUsdPerMTok: 0.01,
+    promptTokenThreshold: 100_000,
+    inputUsdPerMTokAboveThreshold: 0.5,
+    outputUsdPerMTokAboveThreshold: 2.5,
+    cacheWriteUsdPerMTokAboveThreshold: 0.625,
+    cacheReadUsdPerMTokAboveThreshold: 0.05,
+  },
   "anthropic:claude-opus-5-5": {
     inputUsdPerMTok: 4,
     outputUsdPerMTok: 20,
     cacheWriteUsdPerMTok: 5,
     cacheReadUsdPerMTok: 0.2,
   },
-  "anthropic:claude-opus-5": {
-    inputUsdPerMTok: 5,
-    outputUsdPerMTok: 25,
-    cacheWriteUsdPerMTok: 6.25,
-    cacheReadUsdPerMTok: 0.5,
-  },
   "anthropic:claude-sonnet-5-5": {
     inputUsdPerMTok: 2,
     outputUsdPerMTok: 10,
     cacheWriteUsdPerMTok: 2.5,
     cacheReadUsdPerMTok: 0.1,
-  },
-  "anthropic:claude-sonnet-5": {
-    inputUsdPerMTok: 2,
-    outputUsdPerMTok: 10,
-    cacheWriteUsdPerMTok: 2.5,
-    cacheReadUsdPerMTok: 0.2,
   },
   "openai:gpt-6.3-astra": {
     inputUsdPerMTok: 8,
@@ -96,6 +95,13 @@ export const PRICING: Record<string, ModelPricing> = {
     // Google charges cached-context reads, not a per-token cache-write premium.
     cacheWriteUsdPerMTok: 3,
     cacheReadUsdPerMTok: 0.15,
+  },
+  "google:gemini-helium": {
+    inputUsdPerMTok: 1.5,
+    outputUsdPerMTok: 7.5,
+    // Google charges cached-context reads, not a per-token cache-write premium.
+    cacheWriteUsdPerMTok: 1.5,
+    cacheReadUsdPerMTok: 0.075,
   },
 };
 
