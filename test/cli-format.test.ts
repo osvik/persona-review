@@ -262,6 +262,7 @@ describe("usage formatting", () => {
     assert.ok(text.includes("persona-review — AI persona feedback"));
     assert.ok(text.includes("--allow-submit"));
     assert.ok(text.includes("--allow-cross-page-navigation"));
+    assert.ok(text.includes("--port <n>"));
     assert.ok(text.includes("ANTHROPIC_API_KEY"));
     assert.ok(text.includes("creates /custom/defaults.yaml"));
   });

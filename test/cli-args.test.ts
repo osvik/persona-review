@@ -28,6 +28,7 @@ describe("parseArgs commands and aliases", () => {
     assert.deepEqual(parse(), {
       command: "review",
       url: undefined,
+      port: undefined,
       overrides: {},
     });
   });
@@ -53,6 +54,14 @@ describe("parseArgs commands and aliases", () => {
     }
     assert.equal(parse("--web").command, "web");
     assert.equal(parse("--list-personas").command, "list-personas");
+  });
+
+  it("parses --port for the web server", () => {
+    assert.equal(parse("--web", "--port", "4100").port, 4100);
+    assert.equal(parse("--port", "4100", "--web").port, 4100);
+    assert.equal(parse("--web", "--port", " 65535 ").port, 65535);
+    assert.equal(parse("--web", "--port", "1").port, 1);
+    assert.equal(parse("--web").port, undefined);
   });
 
   it("captures a positional URL alongside options", () => {
@@ -165,6 +174,7 @@ describe("parseArgs value flags and validation", () => {
 
   it("rejects missing values for every value-taking flag", () => {
     const flags = [
+      "--port",
       "--submit-data",
       "--persona",
       "--provider",
@@ -207,6 +217,25 @@ describe("parseArgs value flags and validation", () => {
       assert.equal(
         parseError("--cost-cap-usd", value).message,
         "--cost-cap-usd must be a positive number.",
+        value
+      );
+    }
+  });
+
+  it("rejects invalid port values", () => {
+    for (const value of [
+      "0",
+      "65536",
+      "1.5",
+      "abc",
+      "+5",
+      "1e3",
+      "0x10",
+      "Infinity",
+    ]) {
+      assert.equal(
+        parseError("--web", "--port", value).message,
+        "--port must be an integer between 1 and 65535.",
         value
       );
     }
@@ -259,6 +288,7 @@ describe("resolveArgs", () => {
     assert.equal(opts.allowCrossPageNavigation, false);
     assert.equal(opts.submitDataPath, undefined);
     assert.equal(opts.yes, false);
+    assert.equal(opts.port, undefined);
   });
 
   it("applies precedence software defaults < user defaults < CLI overrides", () => {
@@ -299,6 +329,11 @@ describe("resolveArgs", () => {
     assert.equal(opts.fullPage, false);
     assert.equal(opts.yes, false);
   });
+
+  it("carries --port into resolved args", () => {
+    const opts = resolveArgs(parse("--web", "--port", "4100"), {});
+    assert.equal(opts.port, 4100);
+  });
 });
 
 describe("validateArgConflicts", () => {
@@ -329,6 +364,18 @@ describe("validateArgConflicts", () => {
       conflict(["--web", "--json"]),
       "Error: --web cannot be combined with --json."
     );
+  });
+
+  it("restricts --port to --web", () => {
+    assert.equal(
+      conflict(["--port", "4100"]),
+      "Error: --port can only be used with --web."
+    );
+    assert.equal(
+      conflict(["--ui", "--port", "4100"]),
+      "Error: --port can only be used with --web."
+    );
+    assert.equal(conflict(["--web", "--port", "4100"]), null);
   });
 
   it("allows valid flag combinations", () => {

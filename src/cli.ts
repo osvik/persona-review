@@ -53,6 +53,7 @@ import {
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildWebServerLaunch } from "./web-server.js";
 
 function getPackageVersion(): string {
   const packageJson = JSON.parse(
@@ -479,9 +480,13 @@ async function main() {
       "dist",
       "server.js"
     );
-    const child = spawn("node", [serverPath], {
+    const { args: serverArgs, env: serverEnv } = buildWebServerLaunch({
+      serverPath,
+      port: opts.port,
+    });
+    const child = spawn("node", serverArgs, {
       stdio: "inherit",
-      env: { ...process.env },
+      env: serverEnv,
     });
     child.on("error", (err) => {
       console.error(`Web server failed to start: ${err.message}`);

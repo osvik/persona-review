@@ -811,6 +811,12 @@ Then open:
 http://localhost:3000
 ```
 
+To listen on a different port, pass `--port` (1–65535):
+
+```bash
+npx persona-review --web --port 4000
+```
+
 The web UI lets you choose the target URL, persona, provider, model, and
 optional review settings in your browser. It shows live review progress,
 logs, browser screenshots, and the final persona feedback. After the review
@@ -819,6 +825,8 @@ completes, you can ask follow-up questions in the same session.
 The web server uses the same API-key sources as the CLI/TUI: environment
 variables or `~/.persona-review/keys.yaml`. The server loads `.env` if
 present and listens on the port configured by `PORT` (default `3000`).
+`--port` overrides both `PORT` from `.env` and any `PORT` set in the
+environment.
 
 If running from source, make sure `dist/server.js` exists by running
 `npm run build` first.

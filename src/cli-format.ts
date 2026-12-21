@@ -30,7 +30,7 @@ export function formatHelp(defaultsPath: string = USER_DEFAULTS_PATH): string {
 Usage:
 
   npx persona-review --ui
-  npx persona-review --web
+  npx persona-review --web [--port <n>]
 
   npx persona-review <url> [options]
   npx persona-review --list-personas
@@ -47,6 +47,8 @@ Options:
   --status                Show provider readiness, available --model ids,
                           and whether each default comes from software or
                           user defaults.
+  --port <n>              Listen on this port for --web (1-65535). Overrides
+                          PORT from the environment or .env (default: 3000).
   --list-personas         Print available personas and exit.
   --install-browsers      Download Chromium for the Playwright version bundled
                           with persona-review. Run once after npm/npx install
@@ -90,6 +92,7 @@ Options:
   -h, --help              Show this help.
 
 Environment:
+  PORT                 Port for --web (default: 3000). --port overrides it.
   ANTHROPIC_API_KEY    Required for --provider anthropic.
   OPENAI_API_KEY       Required for --provider openai.
   GEMINI_API_KEY       Required for --provider google.

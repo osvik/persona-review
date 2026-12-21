@@ -26,11 +26,13 @@ export type CliCommand =
 export interface Args extends UserDefaults {
   command: CliCommand;
   url?: string;
+  port?: number;
 }
 
 export interface ParsedArgs {
   command: CliCommand;
   url?: string;
+  port?: number;
   overrides: Partial<UserDefaults>;
 }
 
@@ -72,6 +74,7 @@ export const PROVIDERS: readonly Provider[] = ["anthropic", "openai", "google"];
 export function parseArgs(argv: string[]): ParsedArgs {
   const args = argv.slice(2);
   let url: string | undefined;
+  let port: number | undefined;
   const overrides: Partial<UserDefaults> = {};
   let command: CliCommand = "review";
 
@@ -94,6 +97,8 @@ export function parseArgs(argv: string[]): ParsedArgs {
       command = "ui";
     } else if (a === "--web") {
       command = "web";
+    } else if (a === "--port") {
+      port = parsePort(readOptionValue(args, ++i, "--port"));
     } else if (a === "--list-personas") {
       command = "list-personas";
     } else if (a === "--json") {
@@ -182,6 +187,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
   return {
     command,
     url,
+    port,
     overrides,
   };
 }
@@ -192,6 +198,14 @@ function readOptionValue(args: string[], index: number, flag: string): string {
     throw new CliError(`${flag} requires a value.`);
   }
   return value;
+}
+
+function parsePort(value: string): number {
+  const parsed = parsePositiveIntegerText(value);
+  if (parsed === null || parsed > 65535) {
+    throw new CliError("--port must be an integer between 1 and 65535.");
+  }
+  return parsed;
 }
 
 function parsePositiveInteger(value: string, flag: string): number {
@@ -218,6 +232,7 @@ export function resolveArgs(
   return {
     command: parsed.command,
     url: parsed.url,
+    port: parsed.port,
     ...SOFTWARE_DEFAULTS,
     ...userDefaults,
     ...parsed.overrides,
@@ -237,6 +252,9 @@ export function validateArgConflicts(
   }
   if (parsed.command === "web" && parsed.overrides.json) {
     return "Error: --web cannot be combined with --json.";
+  }
+  if (parsed.command !== "web" && parsed.port !== undefined) {
+    return "Error: --port can only be used with --web.";
   }
   if (
     parsed.command === "review" &&
