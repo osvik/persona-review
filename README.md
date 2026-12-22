@@ -223,12 +223,12 @@ npm run review -- https://example.org/
 
 If you can't use another method, you can use this software inside a Docker container. You need to install [Docker](https://www.docker.com/get-started/) first!
 
-This method takes much longer to install, as you have to download the Docker image, but it's reliable.
+This method takes longer to install, as you have to download the Docker image, but it's reliable.
 
 Create the container from the terminal (just once):
 
 ```bash
-docker run -it --init --ipc=host --name persona-review node:22-bookworm /bin/bash
+docker run -it --init --ipc=host -p 3000:3000 --name persona-review node:22-bookworm /bin/bash
 ```
 
 **Install inside your container (just once):**
@@ -240,7 +240,7 @@ npx persona-review --install-browsers
 The official `node:22-bookworm` image runs as root by default, so this command
 can install both the browser artifacts and the Linux packages Chromium needs.
 
-Test it with your API key:
+Test it with your API key. Example for Anthropic:
 
 ```bash
 export ANTHROPIC_API_KEY=sk-ant...
@@ -257,6 +257,14 @@ Now you can use it by opening **Docker desktop's terminal** in the conainer `per
 bash
 export ANTHROPIC_API_KEY=sk-ant...
 npx persona-review http://example.org
+```
+
+With the example above you can view the web version at [localhost:3000](https://localhost:3000)
+
+To do that, first configure your API keys and then run the local web server.
+
+```bash
+npx persona-review --web
 ```
 
 ---
